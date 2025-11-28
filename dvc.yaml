@@ -1,0 +1,48 @@
+# DVC Pipeline Configuration for Pakistan House Price Prediction
+
+stages:
+  prepare:
+    cmd: python src/prepare.py --input data/zameen-updated.csv --out_dir data
+    deps:
+      - src/prepare.py
+      - data/zameen-updated.csv
+    outs:
+      - data/prepared.csv
+
+  features:
+    cmd: python src/features.py --in_csv data/prepared.csv --out_dir data
+    deps:
+      - src/features.py
+      - data/prepared.csv
+    outs:
+      - data/X_train.npy
+      - data/X_test.npy
+      - data/y_train.npy
+      - data/y_test.npy
+    params:
+      - features.test_size
+      - features.random_state
+
+  train:
+    cmd: python src/train.py --data_dir data --model_out models/model.pkl
+    deps:
+      - src/train.py
+      - data/X_train.npy
+      - data/y_train.npy
+    outs:
+      - models/model.pkl
+    params:
+      - train.n_estimators
+      - train.max_depth
+      - train.random_state
+
+  evaluate:
+    cmd: python src/evaluate.py --data_dir data --model models/model.pkl --out metrics/eval.json
+    deps:
+      - src/evaluate.py
+      - models/model.pkl
+      - data/X_test.npy
+      - data/y_test.npy
+    metrics:
+      - metrics/eval.json:
+          cache: false
